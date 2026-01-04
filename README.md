@@ -2,6 +2,7 @@
 
 A privacy-focused, offline voice assistant that executes desktop commands using Turkish and English speech. Built for AIN4312 course project.
 
+---
 
 ## What This Does
 
@@ -14,26 +15,87 @@ Speak a command in Turkish or English, and the assistant will:
 
 **Everything runs locally on your machine** - no internet required (except for downloading models initially).
 
+---
+
+## Prerequisites
+
+### macOS Users - Install Homebrew First! ⚠️
+
+**You MUST install Homebrew before anything else:**
+
+```bash
+# Install Homebrew (takes 5-10 minutes)
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+**After installation completes**, Homebrew will show you 2-3 commands to run. **Run those commands!** They look like:
+
+```bash
+echo >> /Users/YOUR_USERNAME/.zprofile
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> /Users/YOUR_USERNAME/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv)"
+```
+
+**Then install PortAudio:**
+
+```bash
+brew install portaudio
+```
+
+### Windows Users
+
+No prerequisites needed! Everything will work out of the box.
+
+---
+
 ## Quick Start
 
-### 1. Install Dependencies
+### Step 1: Clone the Repository
+
+```bash
+# Using HTTPS
+git clone https://github.com/asrasari/voice-assistant-desktop.git
+cd voice-assistant-desktop
+```
+
+### Step 2: Create Virtual Environment
+
+**Option A: Using venv (Recommended for Windows)**
 
 ```bash
 # Create virtual environment
-python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+python -m venv .venv
 
-# Install packages
+# Activate it
+# On macOS/Linux:
+source .venv/bin/activate
+
+# On Windows:
+.venv\Scripts\activate
+```
+
+**Option B: Using Conda (Alternative for macOS)**
+
+```bash
+# Create conda environment
+conda create -n voice-assistant python=3.10
+
+# Activate it
+conda activate voice-assistant
+```
+
+### Step 3: Install Dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-**macOS users**: Install PyAudio dependencies first:
-```bash
-brew install portaudio
-pip install pyaudio
-```
+**If you get PyAudio errors on macOS:**
+- Make sure you installed Homebrew and PortAudio (see Prerequisites)
+- Try: `pip install pyaudio` separately first
+- Then: `pip install -r requirements.txt` again
 
-### 2. Run the Application
+### Step 4: Run the Application
 
 ```bash
 cd src
@@ -42,12 +104,18 @@ python gui_assistant_v2.py
 
 **Important**: You must run from the `src/` directory due to local imports.
 
-### 3. Use the Assistant
+### Step 5: Use the Assistant
 
 1. Click "🎤 Dinlemeye Başla" (Start Listening)
 2. Speak your command clearly
-3. Wait for silence detection or 15 seconds
+3. Wait for silence detection or 15 seconds max
 4. See the transcription and action execution
+
+**First run notes:**
+- Whisper will download models (~3GB for large-v3)
+- Takes 5-10 minutes on first use
+- Models are cached at `~/.cache/whisper/`
+- macOS will ask for microphone permission - click Allow
 
 ---
 
@@ -64,8 +132,8 @@ Your Voice → Whisper (Speech-to-Text) → Intent Classifier → Action Executo
 **Whisper ASR** (`whisper_asr.py`)
 - Converts your speech to text
 - Supports Turkish and English
-- Uses OpenAI's Whisper large-v3 model
-- First run will download ~3GB model automatically
+- Uses OpenAI's Whisper large-v3 model (~3GB)
+- First run downloads model automatically
 
 **Intent Classifier V2** (`intent_classifier_v2.py`)
 - Determines what you want to do
@@ -87,7 +155,7 @@ Your Voice → Whisper (Speech-to-Text) → Intent Classifier → Action Executo
 ### Confidence System
 
 - **≥60%**: Executes immediately
-- **40-59%**: Asks for confirmation
+- **40-59%**: Asks for confirmation dialog
 - **<40%**: Rejects and asks you to try again
 
 ---
@@ -148,7 +216,7 @@ Your Voice → Whisper (Speech-to-Text) → Intent Classifier → Action Executo
 
 **For faster performance** (lower accuracy):
 - Change `model_size` to `"base"` or `"small"`
-- First-time download will be smaller
+- First-time download will be smaller (~150MB for base)
 
 ### Intents (`config/intents.json`)
 
@@ -163,54 +231,83 @@ Defines all commands with:
 
 ## Troubleshooting
 
+### "PyAudio fails to install" (macOS)
+
+**Problem:** `fatal error: 'portaudio.h' file not found`
+
+**Solution:**
+1. Install Homebrew (see Prerequisites section)
+2. Install PortAudio: `brew install portaudio`
+3. Try again: `pip install pyaudio`
+
 ### "Model not found" or slow first run
+
 - Whisper downloads models on first use (~3GB for large-v3)
 - Takes 5-10 minutes depending on internet speed
 - Models cached in `~/.cache/whisper/`
+- Check internet connection if download fails
 
 ### "Microphone not working"
-- **macOS**: Grant microphone permission in System Settings → Privacy & Security
-- **Windows**: Check microphone settings and permissions
+
+- **macOS**: Grant microphone permission in System Settings → Privacy & Security → Microphone
+- **Windows**: Check microphone settings in Sound Control Panel
 - Test microphone in system settings first
+- Check GUI output for audio level - should be >0.01
 
 ### "Commands not recognized"
+
 - Speak clearly and wait for the recording to finish
 - Check the transcription shown in the GUI
 - Try speaking louder if audio level is low (<0.01)
-- Add more keywords to `config/intents.json`
+- Verify your language matches settings.json
+- Try simpler commands first: "sesi yükselt" or "open browser"
 
 ### "Import errors" when running
+
+**Problem:** `ModuleNotFoundError: No module named 'numpy'`
+
+**Solution:**
 - Make sure you're in the `src/` directory: `cd src`
-- Virtual environment activated: `source .venv/bin/activate`
+- Virtual environment activated: `source .venv/bin/activate` (or `conda activate voice-assistant`)
 - All dependencies installed: `pip install -r requirements.txt`
 
 ### "Actions not executing"
-- **macOS**: Some actions require external tools:
-  - Brightness: Install `brightness` via Homebrew (optional)
+
+- **macOS**: Some actions require external tools (optional):
+  - Brightness: Install `brightness` CLI (optional, falls back to keyboard simulation)
   - Bluetooth: Install `blueutil` via Homebrew (optional)
 - **Windows**: Most actions use built-in PowerShell commands
 - Check the GUI output for specific error messages
 
-### "SSL Certificate Error"
-- If Whisper model download fails, check internet connection
-- Try downloading manually from [Whisper GitHub](https://github.com/openai/whisper)
+### "SSL Certificate Error" (Conda)
+
+**Problem:** `CondaSSLError: certificate verify failed`
+
+**Solution:**
+```bash
+conda config --set ssl_verify false
+```
+
+Then try your conda commands again.
 
 ---
 
 ## Platform Support
 
-### macOS (Primary)
-- ✅ All features fully supported
+### macOS (Primary) ✅
+- All features fully supported
 - Uses AppleScript for system control
+- **Requires Homebrew and PortAudio for installation**
 
-### Windows (Partial)
+### Windows (Partial) ⚠️
 - ✅ Volume, brightness, WiFi
 - ✅ App launching, screenshots
-- ⚠️ Some features limited (Bluetooth, system info)
+- ✅ Media controls
+- ⚠️ Some features limited (Bluetooth control)
 
-### Linux (Experimental)
-- ⚠️ Not tested
-- May work with GNOME/KDE modifications
+### Linux (Experimental) 🚧
+- Not tested
+- May work with GNOME/KDE with modifications to `action_executor.py`
 
 ---
 
@@ -227,6 +324,8 @@ Defines all commands with:
 │   ├── intents.json               # Command definitions
 │   └── settings.json              # System settings
 ├── requirements.txt               # Python dependencies
+├── tests/
+│   └── evaluation_suite.py        # Testing suite
 └── README.md                      # This file
 ```
 
@@ -252,8 +351,8 @@ See `V2_RELEASE_NOTES.md` for full explanation.
 
 ### Privacy & Security
 
-- **100% offline**: No data sent to cloud
-- **No storage**: Audio deleted after processing
+- **100% offline**: No data sent to cloud after initial model download
+- **No storage**: Audio deleted immediately after processing
 - **Allow-list**: Only 47 pre-approved actions can execute
 - **Safe defaults**: Destructive actions (shutdown, restart) require confirmation
 
@@ -300,10 +399,58 @@ self.action_map['my_action'] = self._my_action
 - `PyQt5` - GUI framework
 - `torch` - Whisper backend
 - `numpy` - Audio processing
+- `pyaudio` - Microphone input
 
 **Optional**:
 - `transformers` - For V1 BERT classifier (not used in V2)
 - `scikit-learn` - Evaluation metrics
+
+---
+
+## Installation Summary
+
+### macOS
+```bash
+# 1. Install Homebrew
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+# Run the commands Homebrew shows you after installation!
+
+# 2. Install PortAudio
+brew install portaudio
+
+# 3. Clone repository
+git clone https://github.com/asrasari/voice-assistant-desktop.git
+cd voice-assistant-desktop
+
+# 4. Create environment
+python -m venv .venv
+source .venv/bin/activate
+
+# 5. Install dependencies
+pip install -r requirements.txt
+
+# 6. Run
+cd src
+python gui_assistant_v2.py
+```
+
+### Windows
+```bash
+# 1. Clone repository
+git clone https://github.com/asrasari/voice-assistant-desktop.git
+cd voice-assistant-desktop
+
+# 2. Create environment
+python -m venv .venv
+.venv\Scripts\activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Run
+cd src
+python gui_assistant_v2.py
+```
 
 ---
 
@@ -315,6 +462,28 @@ This is the final executable version (V2) of the course project.
 
 ---
 
+## Common Questions
+
+**Q: Do I need internet after installation?**
+A: No, everything runs offline after Whisper models are downloaded.
+
+**Q: How much disk space do I need?**
+A: ~4GB (3GB for Whisper models + 1GB for Python packages)
+
+**Q: Can I use a different Whisper model?**
+A: Yes! Edit `config/settings.json` and change `model_size` to: tiny, base, small, medium, or large-v3
+
+**Q: Why doesn't it work on my Mac?**
+A: Did you install Homebrew and PortAudio? These are required! See Prerequisites section.
+
+**Q: Can I add custom commands?**
+A: Yes! See "For Developers" → "Adding New Commands"
+
+**Q: Does it work offline?**
+A: Yes, after initial model download (3GB on first run)
+
+---
+
 ## License
 
 Academic project for educational purposes.
@@ -323,7 +492,15 @@ Academic project for educational purposes.
 
 ## Getting Help
 
-1. Check the GUI output for detailed error messages
-2. Review this README's troubleshooting section
-3. Check `V2_RELEASE_NOTES.md` for V2-specific details
-4. Verify all requirements are installed: `pip list`
+1. Check this README's troubleshooting section
+2. Review `V2_RELEASE_NOTES.md` for V2-specific details
+3. Verify all prerequisites are installed
+4. Check the GUI output for detailed error messages
+5. Open an issue on GitHub with:
+   - Your OS and version
+   - Error messages from Terminal/GUI
+   - Steps you've already tried
+
+---
+
+**⭐ If this project helps you, please star the repository!**
